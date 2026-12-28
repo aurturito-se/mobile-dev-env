@@ -1,12 +1,20 @@
 name: build-mobile-dev-env
+# Publie :latest = image de base figée + couche QA (Dockerfile.qa).
+# Reconstruire la base (Dockerfile) reste manuel : workflow_dispatch avec rebuild_base.
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      rebuild_base:
+        description: Reconstruire et publier la base (~45 min) sous le tag base
+        type: boolean
+        default: false
 permissions:
   contents: read
   packages: write
+env:
+  IMAGE: ghcr.io/aurturito-se/mobile-dev-env
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,10 +30,26 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - name: Reconstruit la base
+        if: ${{ inputs.rebuild_base }}
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ghcr.io/aurturito-se/mobile-dev-env:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ env.IMAGE }}:base
+      - name: Couche QA (auto-test inclus)
+        if: ${{ !inputs.rebuild_base }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.qa
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+      - name: Conserve un tag sur la base utilisée
+        if: ${{ !inputs.rebuild_base }}
+        run: |
+          base=$(grep -m1 '^FROM ' Dockerfile.qa | cut -d' ' -f2)
+          docker buildx imagetools create -t "$IMAGE:base" "$base"

@@ -1,0 +1,17 @@
+# Couche QA posée sur l'image de base déjà publiée : le VPS ne télécharge que cette couche
+# (une reconstruction complète de ~14 Go risquerait de saturer son disque).
+FROM ghcr.io/aurturito-se/mobile-dev-env@sha256:25dd31a0b0b52dd2c5d02dcebe7de6ba4b5af880b511f53da0dea72f68e0a0e4
+
+RUN apt-get update && apt-get install -y --no-install-recommends hunspell hunspell-fr-classical hunspell-en-us \
+    && rm -rf /var/lib/apt/lists/* \
+    && /opt/venv/bin/pip install --no-cache-dir schemathesis==4.36.5 pytest==9.2.0 fastapi==0.169.1 uvicorn \
+    && npm install -g autocannon@8
+
+COPY qa/qaguard.py qa/fixture_app.py /usr/local/lib/qa/
+COPY qa/qamonkey.py /usr/local/bin/qamonkey
+COPY qa/qatext.py /usr/local/bin/qatext
+COPY qa/qaload.py /usr/local/bin/qaload
+COPY qa/qafuzz.py /usr/local/bin/qafuzz
+COPY qa/selftest.sh /usr/local/bin/qa-selftest
+RUN chmod +x /usr/local/bin/qamonkey /usr/local/bin/qatext /usr/local/bin/qaload /usr/local/bin/qafuzz /usr/local/bin/qa-selftest \
+    && qa-selftest
