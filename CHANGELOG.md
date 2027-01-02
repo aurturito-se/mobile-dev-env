@@ -1,5 +1,10 @@
 # Changelog — mobile-dev-env
 
+## [v1.1.1] — 2027-01-02
+
+### Sécurité
+- Correctifs système Ubuntu dans la couche QA ; base (Flutter, SDK Android) inchangée.
+
 ## [v1.1.0] — 2026-12-28
 
 ### Ajouts

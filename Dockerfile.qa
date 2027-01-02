@@ -7,6 +7,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends hunspell hunspe
     && /opt/venv/bin/pip install --no-cache-dir schemathesis==4.36.5 pytest==9.2.0 fastapi==0.169.1 uvicorn \
     && npm install -g autocannon@8
 
+# Correctifs système ; changer la date force leur réinstallation malgré le cache
+ARG APT_REFRESH=2027-01-02
+RUN echo "$APT_REFRESH" && apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 COPY qa/qaguard.py qa/fixture_app.py /usr/local/lib/qa/
 COPY qa/qamonkey.py /usr/local/bin/qamonkey
 COPY qa/qatext.py /usr/local/bin/qatext
